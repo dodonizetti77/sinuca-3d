@@ -332,11 +332,12 @@
       if (ceu) ceu.visible = !ligado;
       if (!ligado) { suporte.visible = false; mundo.position.set(0, 0, 0); mundo.rotation.y = 0; tamanho(1); mundo.visible = true; }
     }
-    function tamanho(s) {
-      mundo.scale.setScalar(s); const comPernas = s >= 0.6; pernas.visible = comPernas;
-      piso.position.y = comPernas ? -CHAO + 0.002 : -0.188;
+    function tamanho(s, altura = CHAO * s) {    // altura real do pano acima do chão, em metros
+      const h = altura / s, comPernas = h > 0.24, k = comPernas ? (h - 0.185) / (CHAO - 0.185) : 1;
+      mundo.scale.setScalar(s); pernas.visible = comPernas; pernas.scale.y = k; pernas.position.y = 0.185 * (k - 1);   // as pernas esticam até o chão
+      piso.position.y = comPernas ? 0.002 - h : -0.188;
       focos.forEach(l => { l.intensity = 10 * s * s; l.shadow.camera.near = 0.4 * s; l.shadow.camera.far = 3 * s; l.shadow.camera.updateProjectionMatrix(); });
-      return (comPernas ? CHAO : 0.19) * s;               // altura do pano acima do chão
+      return comPernas ? altura : 0.19 * s;
     }
 
     let escala = Math.min(devicePixelRatio, 1.5);

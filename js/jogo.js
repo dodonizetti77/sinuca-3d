@@ -213,11 +213,33 @@
   $('#b-travar').onclick = () => travar(!ar.travada);
   $('#b-soltar').onclick = () => { ar.solta = true; mudar('mira'); };
   $('#b-mover').onclick = () => { if (fase === 'mira') { ar.voltar = true; mudar('ar'); } };
-  function tamanhoAR() { const s = $('#ar-escala').value / 100; ar.altura = C.tamanho(s); $('#ar-tam').textContent = (Cena.COMPRIMENTO * s).toLocaleString('pt-BR', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' m de comprimento'; if (ar.ponto) C.mundo.position.y = ar.ponto.y + ar.altura; }
-  $('#ar-escala').oninput = () => ar && tamanhoAR();
+  // Ajuste da mesa e dos tacos com os dedos, sem painel na frente
+  const aj = { s: 0.5, alt: 0.8, giro: 0, giroP: 0, usou: false };
+  function tamanhoAR() { ar.altura = C.tamanho(aj.s, aj.alt); }
+  const DICA_MESA = 'Pinça: tamanho · Arraste para o lado: girar · Para cima ou para baixo: altura';
+  const dizer = (id, texto) => { const e = $(id); if (e.textContent !== texto) e.textContent = texto; e.hidden = !texto; };
+  const toques = new Map(), chao = $('#gestos'); let eixo = null, inicio = null, sumir = 0;
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v)), par2 = () => { const [a, b] = toques.values(); return { d: Math.hypot(a.x - b.x, a.y - b.y), g: Math.atan2(b.y - a.y, b.x - a.x) }; };
+  function medida(texto) { aj.usou = true; $('#medida').textContent = texto; ui.classList.add('medindo'); clearTimeout(sumir); sumir = setTimeout(() => ui.classList.remove('medindo'), 900); }
+  function girarAR(v) { const k = fase === 'ar' ? 'giro' : 'giroP'; aj[k] += v; medida('Girando'); }
+  chao.onpointerdown = e => { chao.setPointerCapture(e.pointerId); toques.set(e.pointerId, { x: e.clientX, y: e.clientY }); eixo = null; inicio = toques.size === 2 ? par2() : { x: e.clientX, y: e.clientY }; };
+  chao.onpointermove = e => {
+    const p = toques.get(e.pointerId); if (!p || !ar) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (toques.size === 2) {
+      const n = par2(); let g = n.g - inicio.g; g = Math.atan2(Math.sin(g), Math.cos(g));
+      if (!eixo) { if (Math.abs(n.d - inicio.d) > 14) eixo = 'pinca'; else if (Math.abs(g) > 0.14) eixo = 'torcer'; else return; inicio = n; return; }
+      const razao = n.d / inicio.d; inicio = n; if (eixo === 'torcer') return girarAR(-g);
+      if (eixo === 'pinca' && fase === 'ar') { aj.s = lim(aj.s * razao, 0.15, 1.1); tamanhoAR(); medida((Cena.COMPRIMENTO * aj.s).toLocaleString('pt-BR', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' m de comprimento'); }
+    } else if (toques.size === 1) {
+      if (!eixo) { const ax = Math.abs(p.x - inicio.x), ay = Math.abs(p.y - inicio.y); if (Math.max(ax, ay) < 10) return; eixo = ax > ay || fase !== 'ar' ? 'lado' : 'altura'; return; }
+      if (eixo === 'lado') girarAR(dx * 0.012);
+      else if (eixo === 'altura') { aj.alt = lim(aj.alt - dy * 0.0025, 0, 1.1); tamanhoAR(); medida(aj.alt / aj.s > 0.24 ? `${Math.round(aj.alt * 100)} cm do chão` : 'Apoiada, sem pernas'); }
+    }
+  };
+  chao.onpointerup = chao.onpointercancel = e => { toques.delete(e.pointerId); eixo = 'espera'; if (!toques.size) eixo = null; };
   $('#ar-colocar').onclick = () => { if (!ar.ponto) return; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else irParede(false); };
   // Depois da mesa, o suporte de tacos vai para uma parede de verdade
-  function irParede(voltar) { ar.voltar = voltar; ar.parede = null; C.suporte.visible = false; $('#pa-giro').value = 0; $('#pa-colocar').disabled = true; $('#pa-dica').textContent = DICA; mudar('parede'); }
+  function irParede(voltar) { ar.voltar = voltar; ar.parede = null; C.suporte.visible = false; aj.giroP = 0; $('#pa-colocar').disabled = true; dizer('#pa-dica', DICA); mudar('parede'); }
   const DICA = 'Agora os tacos: aponte para uma parede e mexa o celular devagar. Se ela não for achada, aponte para o pé da parede, no chão.';
   function sairParede(ficou) { C.suporte.visible = ficou; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else novaPartida(); if (ficou) aviso('Aponte para um taco para escolher'); }
   $('#pa-colocar').onclick = () => ar.parede && sairParede(true); $('#pa-pular').onclick = () => sairParede(false);
@@ -228,7 +250,7 @@
     try { sessao = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], domOverlay: { root: ui } }); }
     catch (e) { console.error(e); aviso('Não consegui abrir a câmera. Confira a permissão e tente de novo.'); return; }
     ar = { sessao, fonte: null, ponto: null, travada: false, solta: false, pausa: false, giroBase: 0 };
-    ui.classList.add('em-ar'); C.modoAR(true); C.mundo.visible = false; mudar('ar'); $('#ar-colocar').disabled = true; tamanhoAR();
+    ui.classList.add('em-ar'); C.modoAR(true); C.mundo.visible = false; mudar('ar'); $('#ar-colocar').disabled = true; aj.usou = false; toques.clear(); dizer('#ar-dica', 'Aponte o celular para o chão e mexa devagar.'); tamanhoAR();
     ui.addEventListener('beforexrselect', e => e.preventDefault());
     sessao.addEventListener('end', () => { ar = null; rodada++; ui.classList.remove('em-ar', 'travado', 'vendo-taco'); C.modoAR(false); setTimeout(C.redimensionar, 60); mesa = Rg.arrumar(op.modo); C.orientar(); mudar('menu'); montarMenu(); });
     C.renderer.xr.setReferenceSpaceType('local'); await C.renderer.xr.setSession(sessao);
@@ -244,8 +266,8 @@
     const m = pose.transform.matrix; pPar.set(m[12], m[13], m[14]); let nx = camPos.x - pPar.x, nz = camPos.z - pPar.z;
     if (par) { const s = m[4] * nx + m[6] * nz < 0 ? -1 : 1; nx = m[4] * s; nz = m[6] * s; } else pPar.y = Math.max(pPar.y + 0.85, camPos.y - 0.15);
     const primeira = !ar.parede; ar.parede = { real: !!par }; C.suporte.visible = true; C.suporte.position.lerp(pPar, primeira ? 1 : 0.25);
-    C.suporte.rotation.y = Math.atan2(nx, nz) + $('#pa-giro').value * Math.PI / 180; $('#pa-colocar').disabled = false;
-    $('#pa-dica').textContent = par ? 'Parede encontrada! Escolha a altura e toque em “Colocar tacos aqui”.' : 'Ainda não achei a parede. Aponte para o pé dela, no chão, e use “Girar” para alinhar.';
+    C.suporte.rotation.y = Math.atan2(nx, nz) + aj.giroP; $('#pa-colocar').disabled = false;
+    dizer('#pa-dica', par ? '' : 'Ainda não achei a parede. Aponte para o pé dela, no chão, e arraste para o lado para alinhar.');
   }
   function verTaco(cam) {
     const v = ['mira', 'pensando', 'batendo', 'rolando'].includes(fase) ? C.tacoNaMira(cam) : null, id = v && v.livre && !ar.pausa ? v.id : null;
@@ -257,9 +279,11 @@
     if (fase === 'ar') {
       if (!ar.fonte || !quadro) return; const pose = achar(quadro, ar.fonte, n => n > 0.7); if (!pose) return;
       pAR.setFromMatrixPosition(mAR.fromArray(pose.transform.matrix)); camPos.setFromMatrixPosition(cam.matrixWorld);
-      ar.ponto = { y: pAR.y }; C.mundo.visible = true; C.mundo.position.set(pAR.x, pAR.y + ar.altura, pAR.z);
-      C.mundo.rotation.y = Math.atan2(camPos.x - pAR.x, camPos.z - pAR.z) + $('#ar-giro').value * Math.PI / 180;
-      $('#ar-colocar').disabled = false; $('#ar-dica').textContent = 'Escolha o tamanho, aponte para o lugar e toque em “Colocar mesa aqui”.'; return;
+      ar.ponto = { y: pAR.y }; C.mundo.visible = true; { // a mesa alta fica onde o celular aponta, e não atrás desse ponto
+        const h = camPos.y - pAR.y, t = h > 0.1 ? Math.max(0.3, (h - ar.altura) / h) : 1; C.mundo.position.set(camPos.x + (pAR.x - camPos.x) * t, pAR.y + ar.altura, camPos.z + (pAR.z - camPos.z) * t);
+      }
+      C.mundo.rotation.y = Math.atan2(camPos.x - pAR.x, camPos.z - pAR.z) + aj.giro;
+      $('#ar-colocar').disabled = false; dizer('#ar-dica', aj.usou ? '' : DICA_MESA); return;
     }
     if (fase === 'parede') return quadroParede(quadro, cam);
     if (verTaco(cam)) return;                       // olhando para os tacos, a mira da mesa fica parada
