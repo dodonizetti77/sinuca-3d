@@ -1,0 +1,78 @@
+:root { --fundo: rgba(13, 24, 27, .86); --linha: rgba(226, 236, 233, .18); --texto: #eef2ee; --fraco: #a9b8b5; --giz: #62b7dc; --giz-esc: #08222e; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #0d181b; color: var(--texto); font: 16px/1.4 "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif; }
+[hidden] { display: none !important; }
+#tela { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+#ui > * { display: none; }
+#ui button, #ui input, #ui form, .painel, #efeito, #forca { pointer-events: auto; }
+button { font: inherit; color: var(--texto); background: rgba(226, 236, 233, .09); border: 1px solid var(--linha); border-radius: 6px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+button:hover { background: rgba(226, 236, 233, .18); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--giz); outline-offset: 2px; }
+.forte { background: var(--giz); color: var(--giz-esc); border-color: var(--giz); font-weight: 700; font-size: 1.15rem; min-height: 52px; }
+.forte:hover { background: #86cbe8; } .forte:disabled { background: #34494f; border-color: #34494f; color: #a9b8b5; cursor: default; }
+.painel { background: var(--fundo); border: 1px solid var(--linha); border-radius: 10px; }
+
+#ui[data-fase=carregando] #carregando { display: grid; place-items: center; position: absolute; inset: 0; font-size: 1.3rem; background: #0d181b; padding: 24px; text-align: center; }
+#ui[data-fase=menu] #menu { display: flex; flex-direction: column; gap: 14px; position: absolute; left: 24px; top: 24px; bottom: 24px; width: min(430px, calc(100vw - 32px)); padding: 22px 24px; overflow-y: auto; }
+#menu h1 { font-size: 2.5rem; line-height: 1; font-weight: 700; margin-bottom: 2px; }
+fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--fraco); margin-bottom: 5px; padding: 0; }
+.ops { display: flex; flex-wrap: wrap; gap: 6px; }
+.ops button { flex: 1 1 auto; padding: 6px 10px; }
+.ops button[aria-pressed=true] { border-color: var(--giz); box-shadow: inset 0 0 0 1px var(--giz); background: rgba(98, 183, 220, .2); }
+.ops button i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 7px; vertical-align: -2px; border: 1px solid rgba(255, 255, 255, .3); }
+.fotos { display: grid; grid-template-columns: repeat(2, 1fr); }
+.fotos button { height: 66px; background-size: cover; background-position: center; padding: 0; display: flex; align-items: flex-end; overflow: hidden; text-align: left; }
+.fotos button span { background: rgba(8, 16, 18, .78); width: 100%; padding: 2px 8px; }
+.fotos button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--giz); }
+.fotos .camera { grid-column: 1 / -1; height: 46px; align-items: center; justify-content: center; } .fotos .camera span { background: none; text-align: center; }
+#aviso-ar { margin-top: 6px; color: #f3d79a; font-size: .95rem; }
+#menu { scrollbar-width: thin; scrollbar-color: #45606a transparent; }
+#jogar { margin-top: auto; flex-shrink: 0; position: sticky; bottom: 0; z-index: 2; }
+
+.jogando #placar { display: flex; justify-content: center; align-items: stretch; gap: 8px; position: absolute; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; }
+.jog { background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: 7px 14px; min-width: 200px; opacity: .62; }
+.jog.vez { opacity: 1; border-color: var(--giz); box-shadow: inset 0 -3px 0 var(--giz); }
+.jog b { display: block; font-size: 1.05rem; } #j1 { text-align: right; }
+.bolinhas { display: inline-flex; gap: 3px; min-height: 18px; color: var(--fraco); font-size: .92rem; }
+.bolinhas i, #meio i { width: 18px; height: 18px; border-radius: 50%; background: var(--c); font: 700 10px/18px Arial; text-align: center; color: #fff; }
+.bolinhas i.l, #meio i.l { background: linear-gradient(#f3efe2 22%, var(--c) 22% 78%, #f3efe2 78%); }
+.bolinhas i.foi { opacity: .22; }
+#meio { display: flex; align-items: center; gap: 3px; } #meio:empty { display: none; }
+#msg { display: block !important; position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 9px 18px; border-radius: 6px; background: var(--fundo); border: 1px solid var(--linha); font-size: 1.12rem; opacity: 0; transition: opacity .25s; text-align: center; max-width: 90vw; }
+#msg.on { opacity: 1; } #msg.falta { border-color: #ff8a7d; color: #ffd0c9; }
+.jogando #cantos { display: flex; flex-direction: column; gap: 6px; position: absolute; left: 14px; top: 14px; }
+#cantos button { background: var(--fundo); text-align: left; } #b-mover { display: none; }
+
+.jogando #forca { display: block; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); width: 58px; height: min(380px, 48vh); border-radius: 8px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; cursor: grab; touch-action: none; }
+#cheio { position: absolute; left: 0; right: 0; top: 0; height: 0; background: linear-gradient(var(--giz), #f0c04b 60%, #e5503f); background-size: 100% min(380px, 48vh); }
+#forca span { position: absolute; inset: 0; display: grid; place-items: center; writing-mode: vertical-rl; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.jogando #efeito { display: block; position: absolute; right: 14px; bottom: 44px; width: 76px; height: 76px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #ece7d8 55%, #b3ac99); cursor: crosshair; touch-action: none; }
+#efeito i { position: absolute; width: 14px; height: 14px; margin: -7px; left: 50%; top: 50%; border-radius: 50%; background: #1f6f9a; pointer-events: none; }
+.jogando #rot-efeito { display: block; position: absolute; right: 14px; width: 76px; bottom: 16px; text-align: center; text-shadow: 0 1px 4px #000; }
+.jogando #ajuda { display: block; position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .95rem; background: var(--fundo); padding: 5px 14px; border-radius: 6px; }
+.espera #forca, .espera #efeito, .espera #rot-efeito, .espera #fino, .espera #ajuda { opacity: .3; pointer-events: none; }
+
+.em-ar .jogando #ajuda, #ui.em-ar #ajuda, #ui.em-ar #b-vista { display: none; }
+#ui.em-ar #b-mover { display: block; }
+#ui.em-ar.jogando #fino, .toque .jogando #fino, #ui.toque.jogando #fino { display: flex; gap: 6px; position: absolute; left: 14px; bottom: max(18px, env(safe-area-inset-bottom)); }
+#fino button { background: var(--fundo); min-width: 48px; min-height: 48px; } #ui:not(.em-ar) #b-travar { display: none; }
+#b-travar.on { background: var(--giz); color: var(--giz-esc); }
+#ui.toque #ajuda { display: none; }
+#ui.em-ar.pondo #b-soltar { display: block; position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); }
+#ui.em-ar.jogando #alvo-ar { display: block; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 4px #000; }
+#ui.travado #alvo-ar, #ui.espera #alvo-ar { opacity: .25; }
+#ui[data-fase=ar] #ar { display: grid; gap: 12px; position: absolute; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); padding: 16px; }
+#ar label { display: grid; grid-template-columns: 1fr auto; gap: 4px; } #ar input { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--giz); }
+
+#ui[data-fase=fim] #fim { display: grid; gap: 10px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 26px 30px; width: min(380px, 90vw); text-align: center; }
+#fim h2 { font-size: 1.9rem; line-height: 1.1; }
+
+@media (max-width: 760px) {
+  #ui[data-fase=menu] #menu { left: 0; right: 0; bottom: 0; top: 30%; width: auto; border-radius: 14px 14px 0 0; padding: 16px; } #menu h1 { font-size: 1.8rem; }
+  #jogar { position: sticky; bottom: 0; z-index: 2; }
+  .jog { min-width: 0; flex: 1; padding: 6px 9px; } #placar { padding: 0 8px; } .bolinhas i { width: 15px; height: 15px; font-size: 8px; line-height: 15px; } #meio { display: none; }
+  .jogando #cantos { top: 84px; left: 8px; } #msg { top: 226px; width: max-content; }
+}
+@media (max-height: 560px) { .jogando #forca { top: 40%; } #cantos button { min-height: 34px; padding: 4px 10px; } }
+@media (prefers-reduced-motion: reduce) { #msg { transition: none; } }

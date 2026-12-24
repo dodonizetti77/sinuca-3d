@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Sinuca 3D</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div id="ui" data-fase="carregando">
+  <div id="carregando">Arrumando as bolas…</div>
+
+  <form id="menu" class="painel">
+    <h1>Sinuca 3D</h1>
+    <fieldset><legend>Mesa</legend><div class="ops" id="op-mesa"></div></fieldset>
+    <fieldset><legend>Pano</legend><div class="ops" id="op-pano"></div></fieldset>
+    <fieldset><legend>Ambiente</legend><div class="ops fotos" id="op-ambiente"></div><p id="aviso-ar" hidden></p></fieldset>
+    <fieldset><legend>Jogo</legend><div class="ops" id="op-modo"></div></fieldset>
+    <fieldset id="f-contra"><legend>Contra</legend><div class="ops" id="op-contra"></div></fieldset>
+    <fieldset><legend>Linha de mira</legend><div class="ops" id="op-guia"></div></fieldset>
+    <button type="submit" class="forte" id="jogar">Jogar</button>
+  </form>
+
+  <header id="placar">
+    <div class="jog" id="j0"><b></b><span class="bolinhas"></span></div>
+    <div id="meio"></div>
+    <div class="jog" id="j1"><b></b><span class="bolinhas"></span></div>
+  </header>
+  <div id="msg" role="status"></div>
+
+  <div id="cantos">
+    <button id="b-menu">Menu</button><button id="b-vista">Ver de cima</button><button id="b-som">Som ligado</button><button id="b-mover">Mover mesa</button>
+  </div>
+
+  <div id="efeito" title="Arraste para escolher onde o taco bate"><i></i></div>
+  <span id="rot-efeito">Efeito</span>
+  <div id="forca" title="Puxe para baixo e solte"><div id="cheio"></div><span>Puxe e solte</span></div>
+  <div id="fino"><button data-g="-1" aria-label="Mirar um pouco à esquerda">◀</button><button id="b-travar">Travar mira</button><button data-g="1" aria-label="Mirar um pouco à direita">▶</button></div>
+  <button id="b-soltar" class="forte">Soltar branca aqui</button>
+  <p id="ajuda">Arraste para mirar · Shift = mira fina · Roda = zoom · Segure Espaço = força · V = ver de cima</p>
+  <div id="alvo-ar"></div>
+
+  <div id="ar" class="painel">
+    <p id="ar-dica">Aponte o celular para o chão ou para uma mesa e mexa devagar.</p>
+    <label>Tamanho da mesa <output id="ar-tam"></output><input type="range" id="ar-escala" min="15" max="110" value="50"></label>
+    <label>Girar mesa <input type="range" id="ar-giro" min="-180" max="180" value="0"></label>
+    <button class="forte" id="ar-colocar" type="button" disabled>Colocar mesa aqui</button>
+  </div>
+
+  <div id="fim" class="painel"><h2></h2><p></p><button class="forte" id="de-novo">Jogar de novo</button><button id="fim-menu">Voltar ao menu</button></div>
+</div>
+<script src="assets/texturas.js"></script>
+<script src="assets/three.js"></script>
+<script src="js/fisica.js"></script>
+<script src="js/regras.js"></script>
+<script src="js/computador.js"></script>
+<script src="js/som.js"></script>
+<script src="js/cena.js"></script>
+<script src="js/jogo.js"></script>
+</body>
+</html>
