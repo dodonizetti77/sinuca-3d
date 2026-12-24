@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d181b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <canvas id="tela"></canvas>
@@ -45,29 +45,28 @@
   <p id="ajuda">Arraste para mirar · Shift = mira fina · Roda = zoom · Segure Espaço = força · V = ver de cima</p>
   <div id="alvo-ar"></div>
 
-  <div id="ar" class="painel">
-    <p id="ar-dica">Aponte o celular para o chão ou para uma mesa e mexa devagar.</p>
-    <label>Tamanho da mesa <output id="ar-tam"></output><input type="range" id="ar-escala" min="15" max="110" value="50"></label>
-    <label>Girar mesa <input type="range" id="ar-giro" min="-180" max="180" value="0"></label>
-    <button class="forte" id="ar-colocar" type="button" disabled>Colocar mesa aqui</button>
+  <div id="gestos"></div>
+  <div id="medida" role="status"></div>
+  <div id="ar" class="colocar">
+    <p id="ar-dica"></p>
+    <button class="forte" id="ar-colocar" type="button" disabled>Colocar mesa</button>
   </div>
 
-  <div id="parede" class="painel">
+  <div id="parede" class="colocar">
     <p id="pa-dica"></p>
-    <label>Girar <input type="range" id="pa-giro" min="-90" max="90" value="0"></label>
-    <button class="forte" id="pa-colocar" type="button" disabled>Colocar tacos aqui</button>
-    <button id="pa-pular" type="button">Jogar sem os tacos na parede</button>
+    <button id="pa-pular" type="button">Sem tacos</button>
+    <button class="forte" id="pa-colocar" type="button" disabled>Colocar tacos</button>
   </div>
 
   <div id="fim" class="painel"><h2></h2><p></p><button class="forte" id="de-novo">Jogar de novo</button><button id="fim-menu">Voltar ao menu</button></div>
 </div>
-<script src="assets/texturas.js?v=2"></script>
-<script src="assets/three.js?v=2"></script>
-<script src="js/fisica.js?v=2"></script>
-<script src="js/regras.js?v=2"></script>
-<script src="js/computador.js?v=2"></script>
-<script src="js/som.js?v=2"></script>
-<script src="js/cena.js?v=2"></script>
-<script src="js/jogo.js?v=2"></script>
+<script src="assets/texturas.js?v=3"></script>
+<script src="assets/three.js?v=3"></script>
+<script src="js/fisica.js?v=3"></script>
+<script src="js/regras.js?v=3"></script>
+<script src="js/computador.js?v=3"></script>
+<script src="js/som.js?v=3"></script>
+<script src="js/cena.js?v=3"></script>
+<script src="js/jogo.js?v=3"></script>
 </body>
 </html>
