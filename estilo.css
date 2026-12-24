@@ -42,7 +42,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--fraco); 
 #msg { display: block !important; position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 9px 18px; border-radius: 6px; background: var(--fundo); border: 1px solid var(--linha); font-size: 1.12rem; opacity: 0; transition: opacity .25s; text-align: center; max-width: 90vw; }
 #msg.on { opacity: 1; } #msg.falta { border-color: #ff8a7d; color: #ffd0c9; }
 .jogando #cantos { display: flex; flex-direction: column; gap: 6px; position: absolute; left: 14px; top: 14px; }
-#cantos button { background: var(--fundo); text-align: left; } #b-mover { display: none; }
+#cantos button { background: var(--fundo); text-align: left; } #b-mover, #b-tacos { display: none; }
 
 .jogando #forca { display: block; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); width: 58px; height: min(380px, 48vh); border-radius: 8px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; cursor: grab; touch-action: none; }
 #cheio { position: absolute; left: 0; right: 0; top: 0; height: 0; background: linear-gradient(var(--giz), #f0c04b 60%, #e5503f); background-size: 100% min(380px, 48vh); }
@@ -54,7 +54,8 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--fraco); 
 .espera #forca, .espera #efeito, .espera #rot-efeito, .espera #fino, .espera #ajuda { opacity: .3; pointer-events: none; }
 
 .em-ar .jogando #ajuda, #ui.em-ar #ajuda, #ui.em-ar #b-vista { display: none; }
-#ui.em-ar #b-mover { display: block; }
+#ui.em-ar #b-mover, #ui.em-ar #b-tacos { display: block; }
+#ui.em-ar.jogando.vendo-taco #b-pegar { display: block; white-space: nowrap; position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); }
 #ui.em-ar.jogando #fino, .toque .jogando #fino, #ui.toque.jogando #fino { display: flex; gap: 6px; position: absolute; left: 14px; bottom: max(18px, env(safe-area-inset-bottom)); }
 #fino button { background: var(--fundo); min-width: 48px; min-height: 48px; } #ui:not(.em-ar) #b-travar { display: none; }
 #b-travar.on { background: var(--giz); color: var(--giz-esc); }
@@ -62,8 +63,8 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--fraco); 
 #ui.em-ar.pondo #b-soltar { display: block; position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); }
 #ui.em-ar.jogando #alvo-ar { display: block; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 4px #000; }
 #ui.travado #alvo-ar, #ui.espera #alvo-ar { opacity: .25; }
-#ui[data-fase=ar] #ar { display: grid; gap: 12px; position: absolute; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); padding: 16px; }
-#ar label { display: grid; grid-template-columns: 1fr auto; gap: 4px; } #ar input { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--giz); }
+#ui[data-fase=ar] #ar, #ui[data-fase=parede] #parede { display: grid; gap: 12px; position: absolute; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); padding: 16px; }
+#ar label, #parede label { display: grid; grid-template-columns: 1fr auto; gap: 4px; } #ar input, #parede input { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--giz); }
 
 #ui[data-fase=fim] #fim { display: grid; gap: 10px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 26px 30px; width: min(380px, 90vw); text-align: center; }
 #fim h2 { font-size: 1.9rem; line-height: 1.1; }
@@ -72,7 +73,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--fraco); 
   #ui[data-fase=menu] #menu { left: 0; right: 0; bottom: 0; top: 30%; width: auto; border-radius: 14px 14px 0 0; padding: 16px; } #menu h1 { font-size: 1.8rem; }
   #jogar { position: sticky; bottom: 0; z-index: 2; }
   .jog { min-width: 0; flex: 1; padding: 6px 9px; } #placar { padding: 0 8px; } .bolinhas i { width: 15px; height: 15px; font-size: 8px; line-height: 15px; } #meio { display: none; }
-  .jogando #cantos { top: 84px; left: 8px; } #msg { top: 226px; width: max-content; }
+  .jogando #cantos { top: 84px; left: 8px; } #msg { top: 226px; width: max-content; } .em-ar #msg { top: 276px; }
 }
 @media (max-height: 560px) { .jogando #forca { top: 40%; } #cantos button { min-height: 34px; padding: 4px 10px; } }
 @media (prefers-reduced-motion: reduce) { #msg { transition: none; } }
