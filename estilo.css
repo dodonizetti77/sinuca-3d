@@ -42,7 +42,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--fraco); 
 #msg { display: block !important; position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 9px 18px; border-radius: 6px; background: var(--fundo); border: 1px solid var(--linha); font-size: 1.12rem; opacity: 0; transition: opacity .25s; text-align: center; max-width: 90vw; }
 #msg.on { opacity: 1; } #msg.falta { border-color: #ff8a7d; color: #ffd0c9; }
 .jogando #cantos { display: flex; flex-direction: column; gap: 6px; position: absolute; left: 14px; top: 14px; }
-#cantos button { background: var(--fundo); text-align: left; } #b-mover, #b-tacos { display: none; }
+#cantos button { background: var(--fundo); text-align: left; } #b-arrumar, #b-mover, #b-tacos, #b-placa { display: none; }
 
 .jogando #forca { display: block; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); width: 58px; height: min(380px, 48vh); border-radius: 8px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; cursor: grab; touch-action: none; }
 #cheio { position: absolute; left: 0; right: 0; top: 0; height: 0; background: linear-gradient(var(--giz), #f0c04b 60%, #e5503f); background-size: 100% min(380px, 48vh); }
@@ -54,7 +54,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { color: var(--fraco); 
 .espera #forca, .espera #efeito, .espera #rot-efeito, .espera #fino, .espera #ajuda { opacity: .3; pointer-events: none; }
 
 .em-ar .jogando #ajuda, #ui.em-ar #ajuda, #ui.em-ar #b-vista { display: none; }
-#ui.em-ar #b-mover, #ui.em-ar #b-tacos { display: block; }
+#ui.em-ar #b-arrumar, #ui.em-ar.arrumando #b-mover, #ui.em-ar.arrumando #b-tacos, #ui.em-ar.arrumando #b-placa { display: block; }
 #ui.em-ar.jogando.vendo-taco #b-pegar { display: block; white-space: nowrap; position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); }
 #ui.em-ar.jogando #fino, .toque .jogando #fino, #ui.toque.jogando #fino { display: flex; gap: 6px; position: absolute; left: 14px; bottom: max(18px, env(safe-area-inset-bottom)); }
 #fino button { background: var(--fundo); min-width: 48px; min-height: 48px; } #ui:not(.em-ar) #b-travar { display: none; }
