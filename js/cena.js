@@ -300,6 +300,14 @@
       const lb = A.placa.w * 0.66, b = new T.Mesh(new T.PlaneGeometry(lb, lb * QA / QL), mBike); b.position.y = -(A.placa.w * 0.3125 + lb * QA / QL) / 2 - 0.05; b.renderOrder = -4; m.add(b); return m;
     }
 
+    // a mesma placa para uma parede de verdade: grupo centrado, largura 1 (escala = metros), z saindo da parede
+    const letreiro = new T.Group(); letreiro.visible = false; cena.add(letreiro);
+    {
+      const hn = 0.3125, lb = 0.66, hb = lb * QA / QL, vao = 0.04, topo = (hn + vao + hb) / 2;
+      const n = new T.Mesh(new T.PlaneGeometry(1, hn), new T.MeshBasicMaterial({ map: tNeon, transparent: true, toneMapped: false })), b = new T.Mesh(new T.PlaneGeometry(lb, hb), mBike);
+      n.position.set(0, topo - hn / 2, 0.02); b.position.set(0, hb / 2 - topo, 0.02); letreiro.add(n, b);
+    }
+
     let ceu = null, ambAtual = null; const envs = {};
     const script = src => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.append(s); });
     async function ambiente(id) {
@@ -330,7 +338,7 @@
     // ---------- realidade aumentada ----------
     function modoAR(ligado) {
       if (ceu) ceu.visible = !ligado;
-      if (!ligado) { suporte.visible = false; mundo.position.set(0, 0, 0); mundo.rotation.y = 0; tamanho(1); mundo.visible = true; }
+      if (!ligado) { suporte.visible = letreiro.visible = false; mundo.position.set(0, 0, 0); mundo.rotation.y = 0; tamanho(1); mundo.visible = true; }
     }
     function tamanho(s, altura = CHAO * s) {    // altura real do pano acima do chão, em metros
       const h = altura / s, comPernas = h > 0.24, k = comPernas ? (h - 0.185) / (CHAO - 0.185) : 1;
@@ -359,7 +367,7 @@
       raio.setFromCamera(ndc.set(x, y), cam); mundo.updateMatrixWorld(); const r = raio.ray.clone().applyMatrix4(inv.copy(mundo.matrixWorld).invert());
       const t = (alt - r.origin.y) / r.direction.y; return t > 0 ? { x: r.origin.x + r.direction.x * t, z: r.origin.z + r.direction.z * t } : null;
     }
-    return { T, piscar, suporte, estiloTaco, tacoNaMira, renderer, cena, camera, mundo, taco, guia, anelMao, bolas, girar, orientar, derrubar, posicionar, porTaco, mostrarGuia, ambiente, estilo, modoAR, tamanho, medir, noPano, redimensionar };
+    return { T, piscar, suporte, letreiro, estiloTaco, tacoNaMira, renderer, cena, camera, mundo, taco, guia, anelMao, bolas, girar, orientar, derrubar, posicionar, porTaco, mostrarGuia, ambiente, estilo, modoAR, tamanho, medir, noPano, redimensionar };
   }
   window.Cena = { criar, TACOS, MESAS, PANOS, AMBIENTES, corBola, COMPRIMENTO: 2 * (L + BORDA + LARG) };
 })();

@@ -212,9 +212,12 @@
   function travar(v) { if (ar) ar.travada = v; ui.classList.toggle('travado', v); $('#b-travar').classList.toggle('on', v); $('#b-travar').textContent = v ? 'Mira travada' : 'Travar mira'; }
   $('#b-travar').onclick = () => travar(!ar.travada);
   $('#b-soltar').onclick = () => { ar.solta = true; mudar('mira'); };
+  function arrumar(v) { ui.classList.toggle('arrumando', v); $('#b-arrumar').setAttribute('aria-expanded', v); }   // mostra ou esconde os botões de mudar as peças de lugar
+  $('#b-arrumar').onclick = () => arrumar(!ui.classList.contains('arrumando'));
+  for (const id of ['#b-mover', '#b-tacos', '#b-placa']) $(id).addEventListener('click', () => arrumar(false));
   $('#b-mover').onclick = () => { if (fase === 'mira') { ar.voltar = true; mudar('ar'); } };
   // Ajuste da mesa e dos tacos com os dedos, sem painel na frente
-  const aj = { s: 0.5, alt: 0.8, giro: 0, giroP: 0, usou: false };
+  const aj = { s: 0.5, alt: 0.8, giro: 0, giroP: 0, placa: 1.1, usou: false };
   function tamanhoAR() { ar.altura = C.tamanho(aj.s, aj.alt); }
   const DICA_MESA = 'Pinça: tamanho · Arraste para o lado: girar · Para cima ou para baixo: altura';
   const dizer = (id, texto) => { const e = $(id); if (e.textContent !== texto) e.textContent = texto; e.hidden = !texto; };
@@ -230,6 +233,7 @@
       if (!eixo) { if (Math.abs(n.d - inicio.d) > 14) eixo = 'pinca'; else if (Math.abs(g) > 0.14) eixo = 'torcer'; else return; inicio = n; return; }
       const razao = n.d / inicio.d; inicio = n; if (eixo === 'torcer') return girarAR(-g);
       if (eixo === 'pinca' && fase === 'ar') { aj.s = lim(aj.s * razao, 0.15, 1.1); tamanhoAR(); medida((Cena.COMPRIMENTO * aj.s).toLocaleString('pt-BR', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' m de comprimento'); }
+      if (eixo === 'pinca' && fase === 'parede' && ar.peca === 'placa') { aj.placa = lim(aj.placa * razao, 0.3, 2.5); C.letreiro.scale.setScalar(aj.placa); medida(Math.round(aj.placa * 100) + ' cm de largura'); }
     } else if (toques.size === 1) {
       if (!eixo) { const ax = Math.abs(p.x - inicio.x), ay = Math.abs(p.y - inicio.y); if (Math.max(ax, ay) < 10) return; eixo = ax > ay || fase !== 'ar' ? 'lado' : 'altura'; return; }
       if (eixo === 'lado') girarAR(dx * 0.012);
@@ -237,37 +241,56 @@
     }
   };
   chao.onpointerup = chao.onpointercancel = e => { toques.delete(e.pointerId); eixo = 'espera'; if (!toques.size) eixo = null; };
-  $('#ar-colocar').onclick = () => { if (!ar.ponto) return; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else irParede(false); };
-  // Depois da mesa, o suporte de tacos vai para uma parede de verdade
-  function irParede(voltar) { ar.voltar = voltar; ar.parede = null; C.suporte.visible = false; aj.giroP = 0; $('#pa-colocar').disabled = true; dizer('#pa-dica', DICA); mudar('parede'); }
-  const DICA = 'Agora os tacos: aponte para uma parede e mexa o celular devagar. Se ela não for achada, aponte para o pé da parede, no chão.';
-  function sairParede(ficou) { C.suporte.visible = ficou; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else novaPartida(); if (ficou) aviso('Aponte para um taco para escolher'); }
+  $('#ar-colocar').onclick = () => { if (!ar.ponto) return; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else irParede('tacos', false); };
+  // Depois da mesa, os tacos e a placa vão cada um para uma parede de verdade
+  const PECAS = {
+    tacos: { obj: C.suporte, por: 'Colocar tacos', sem: 'Sem tacos', dica: 'Agora os tacos: aponte para uma parede e mexa o celular devagar. Se ela não for achada, aponte para o pé da parede, no chão.' },
+    placa: { obj: C.letreiro, por: 'Colocar placa', sem: 'Sem placa', dica: 'Agora a placa Souza Bike: aponte para a parede onde ela vai ficar. Pinça muda o tamanho.' }
+  };
+  function irParede(peca, voltar) {
+    const p = PECAS[peca]; ar.peca = peca; ar.voltar = voltar; ar.parede = null; ar.desde = relogio; p.obj.visible = false; aj.giroP = 0; C.letreiro.scale.setScalar(aj.placa);
+    $('#pa-colocar').disabled = true; $('#pa-colocar').textContent = p.por; $('#pa-pular').textContent = p.sem; dizer('#pa-dica', p.dica); mudar('parede');
+  }
+  function sairParede(ficou) {
+    PECAS[ar.peca].obj.visible = ficou;
+    if (ar.voltar) { ar.voltar = false; mudar('mira'); } else if (ar.peca === 'tacos') return irParede('placa', false); else novaPartida();
+    if (C.suporte.visible) aviso('Aponte para um taco para escolher');
+  }
   $('#pa-colocar').onclick = () => ar.parede && sairParede(true); $('#pa-pular').onclick = () => sairParede(false);
-  $('#b-tacos').onclick = () => { if (fase === 'mira') irParede(true); };
+  $('#b-tacos').onclick = () => { if (fase === 'mira') irParede('tacos', true); }; $('#b-placa').onclick = () => { if (fase === 'mira') irParede('placa', true); };
   $('#b-pegar').onclick = () => { if (!ar || !ar.taco) return; op.taco = ar.taco; try { localStorage.sinuca = JSON.stringify(op); } catch { } C.estiloTaco(op.taco); Som.taco(0.3); aviso(`Taco ${Cena.TACOS[op.taco].nome} na mão`); };
   async function ligarAR() {
     let sessao;
     try { sessao = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], domOverlay: { root: ui } }); }
     catch (e) { console.error(e); aviso('Não consegui abrir a câmera. Confira a permissão e tente de novo.'); return; }
     ar = { sessao, fonte: null, ponto: null, travada: false, solta: false, pausa: false, giroBase: 0 };
-    ui.classList.add('em-ar'); C.modoAR(true); C.mundo.visible = false; mudar('ar'); $('#ar-colocar').disabled = true; aj.usou = false; toques.clear(); dizer('#ar-dica', 'Aponte o celular para o chão e mexa devagar.'); tamanhoAR();
+    ui.classList.add('em-ar'); C.modoAR(true); C.mundo.visible = false; mudar('ar'); $('#ar-colocar').disabled = true; aj.usou = false; toques.clear(); dizer('#ar-dica', 'Passe o celular devagar pelas paredes e depois aponte para o chão.'); tamanhoAR();
     ui.addEventListener('beforexrselect', e => e.preventDefault());
-    sessao.addEventListener('end', () => { ar = null; rodada++; ui.classList.remove('em-ar', 'travado', 'vendo-taco'); C.modoAR(false); setTimeout(C.redimensionar, 60); mesa = Rg.arrumar(op.modo); C.orientar(); mudar('menu'); montarMenu(); });
+    sessao.addEventListener('end', () => { ar = null; rodada++; arrumar(false); ui.classList.remove('em-ar', 'travado', 'vendo-taco'); C.modoAR(false); setTimeout(C.redimensionar, 60); mesa = Rg.arrumar(op.modo); C.orientar(); mudar('menu'); montarMenu(); });
     C.renderer.xr.setReferenceSpaceType('local'); await C.renderer.xr.setSession(sessao);
     const visor = await sessao.requestReferenceSpace('viewer'); if (ar) { ar.fonte = await sessao.requestHitTestSource({ space: visor }); ar.fonteParede = await sessao.requestHitTestSource({ space: visor, entityTypes: ['plane', 'point'] }).catch(() => ar && ar.fonte); }
   }
   const mAR = new T.Matrix4(), pAR = new T.Vector3(), camPos = new T.Vector3();
   // Primeiro ponto detectado cuja superfície tem a inclinação pedida (1 = chão, 0 = parede)
   function achar(quadro, fonte, serve) { const ref = C.renderer.xr.getReferenceSpace(); for (const h of quadro.getHitTestResults(fonte)) { const p = h.getPose(ref); if (p && serve(p.transform.matrix[5])) return p; } return null; }
-  const pPar = new T.Vector3();
+  const pPar = new T.Vector3(), volta = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // Guarda a direção da última parede vista, para a mesa nascer alinhada com o quarto
+  function lembrarParede(quadro) {
+    const p = ar.fonteParede && achar(quadro, ar.fonteParede, n => Math.abs(n) < 0.3); if (!p) return;
+    const m = p.transform.matrix, a = Math.atan2(m[4], m[6]); ar.rumo = ar.rumo === undefined ? a : ar.rumo + volta(4 * (a - ar.rumo)) / 4 * 0.15;   // de 90 em 90 graus
+  }
+  function alinhar(a) { // lado da mesa mais perto de quem olha; só troca de lado com folga, para não ficar pulando
+    if (ar.rumo === undefined) return a;
+    const q = Math.PI / 2; if (ar.lado === undefined || Math.abs(volta(a - ar.rumo - ar.lado * q)) > 1) ar.lado = Math.round(volta(a - ar.rumo) / q); return ar.rumo + ar.lado * q;
+  }
   function quadroParede(quadro, cam) {
     if (!ar.fonteParede || !quadro) return; camPos.setFromMatrixPosition(cam.matrixWorld);
     const par = achar(quadro, ar.fonteParede, n => Math.abs(n) < 0.3), pose = par || achar(quadro, ar.fonte, n => n > 0.7); if (!pose) return;
     const m = pose.transform.matrix; pPar.set(m[12], m[13], m[14]); let nx = camPos.x - pPar.x, nz = camPos.z - pPar.z;
     if (par) { const s = m[4] * nx + m[6] * nz < 0 ? -1 : 1; nx = m[4] * s; nz = m[6] * s; } else pPar.y = Math.max(pPar.y + 0.85, camPos.y - 0.15);
-    const primeira = !ar.parede; ar.parede = { real: !!par }; C.suporte.visible = true; C.suporte.position.lerp(pPar, primeira ? 1 : 0.25);
-    C.suporte.rotation.y = Math.atan2(nx, nz) + aj.giroP; $('#pa-colocar').disabled = false;
-    dizer('#pa-dica', par ? '' : 'Ainda não achei a parede. Aponte para o pé dela, no chão, e arraste para o lado para alinhar.');
+    const primeira = !ar.parede; const obj = PECAS[ar.peca].obj, rumo = Math.atan2(nx, nz) + aj.giroP; ar.parede = { real: !!par }; obj.visible = true; obj.position.lerp(pPar, primeira ? 1 : 0.25);
+    obj.rotation.y = primeira ? rumo : obj.rotation.y + volta(rumo - obj.rotation.y) * 0.25; $('#pa-colocar').disabled = false;
+    dizer('#pa-dica', par ? '' : relogio - ar.desde < 5 ? PECAS[ar.peca].dica : 'Ainda não achei a parede. Aponte para o pé dela, no chão, e arraste para o lado para alinhar.');
   }
   function verTaco(cam) {
     const v = ['mira', 'pensando', 'batendo', 'rolando'].includes(fase) ? C.tacoNaMira(cam) : null, id = v && v.livre && !ar.pausa ? v.id : null;
@@ -277,12 +300,12 @@
   function quadroAR(quadro) {
     const cam = C.camera; // durante a AR, segue a posição do celular
     if (fase === 'ar') {
-      if (!ar.fonte || !quadro) return; const pose = achar(quadro, ar.fonte, n => n > 0.7); if (!pose) return;
+      if (!ar.fonte || !quadro) return; lembrarParede(quadro); const pose = achar(quadro, ar.fonte, n => n > 0.7); if (!pose) return;
       pAR.setFromMatrixPosition(mAR.fromArray(pose.transform.matrix)); camPos.setFromMatrixPosition(cam.matrixWorld);
       ar.ponto = { y: pAR.y }; C.mundo.visible = true; { // a mesa alta fica onde o celular aponta, e não atrás desse ponto
         const h = camPos.y - pAR.y, t = h > 0.1 ? Math.max(0.3, (h - ar.altura) / h) : 1; C.mundo.position.set(camPos.x + (pAR.x - camPos.x) * t, pAR.y + ar.altura, camPos.z + (pAR.z - camPos.z) * t);
       }
-      C.mundo.rotation.y = Math.atan2(camPos.x - pAR.x, camPos.z - pAR.z) + aj.giro;
+      C.mundo.rotation.y = alinhar(Math.atan2(camPos.x - pAR.x, camPos.z - pAR.z)) + aj.giro;
       $('#ar-colocar').disabled = false; dizer('#ar-dica', aj.usou ? '' : DICA_MESA); return;
     }
     if (fase === 'parede') return quadroParede(quadro, cam);
