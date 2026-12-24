@@ -10,6 +10,14 @@
     boteco: { nome: 'Boteco', madeira: 'oak_veneer_01', tom: 0xffe2b8, metal: 0x2a2a2a, pano: 'vinho' }
   };
   const PANOS = { verde: '#0c7a43', azul: '#1a72ad', vinho: '#8d1b2b', grafite: '#44494f' };
+  // Os tacos mudam só a aparência; todos jogam igual
+  const TACOS = {
+    classico: { nome: 'Clássico', fuste: 0xe2bd86, cabo: 0x3b1410, pega: 0x17181a, anel: 0xc9a14a },
+    ebano: { nome: 'Ébano', fuste: 0xd9b27a, cabo: 0x0d0d0f, pega: 0x3a3d42, anel: 0xd8dde2 },
+    rubi: { nome: 'Rubi', fuste: 0xe6c593, cabo: 0x8c0f1e, pega: 0x1a1011, anel: 0xe3b75a },
+    oceano: { nome: 'Oceano', fuste: 0xe2bd86, cabo: 0x0d4f8c, pega: 0x0c1a2a, anel: 0xd8dde2 },
+    neon: { nome: 'Neon', fuste: 0x1c1f26, cabo: 0x14161c, pega: 0x0d0e12, anel: 0xff3d8b, brilho: 0xff3d8b }
+  };
   const AMBIENTES = {
     salao: { nome: 'Salão', altura: 1.6, raio: 7, luz: 0.75, env: 0.55, placa: { u: 0.775, y: 1.72, w: 1.9 } },
     bar: { nome: 'Bar', altura: 1.6, raio: 8, luz: 0.8, env: 0.4, placa: { u: 0.147, y: 1.95, w: 1.5 } },
@@ -169,14 +177,43 @@
       bolas.forEach((v, n) => { if (!vistos.has(n)) v.m.visible = v.s.visible = false; });
     }
 
-    // ---------- taco ----------
-    const taco = new T.Group(); mundo.add(taco);
-    { let x = 0; const tot = 1.45, rx = d => 0.0062 + 0.0083 * d / tot;
-      const parte = (c, mat) => { const m = add(new T.CylinderGeometry(rx(x), rx(x + c), c, 20).rotateZ(-Math.PI / 2), mat, -x - c / 2, 0, 0, taco); m.receiveShadow = false; x += c; };
-      const verniz = (o) => new T.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.12, ...o });
-      parte(0.011, new T.MeshStandardMaterial({ color: 0x2f7fb8, roughness: 1 })); parte(0.024, verniz({ color: 0xf4f0e4 }));
-      parte(0.69, verniz({ color: 0xe2bd86 })); parte(0.02, mMetal); parte(0.2, verniz({ color: 0x3b1410 })); parte(0.008, mMetal);
-      parte(0.3, new T.MeshStandardMaterial({ color: 0x17181a, roughness: 0.85 })); parte(0.008, mMetal); parte(0.17, verniz({ color: 0x3b1410 })); parte(0.02, mCouro);
+    // ---------- tacos ----------
+    const verniz = o => new T.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.12, ...o });
+    const mGiz = new T.MeshStandardMaterial({ color: 0x2f7fb8, roughness: 1 }), mPonta = verniz({ color: 0xf4f0e4 });
+    const coresTaco = id => { const t = TACOS[id]; return { fuste: verniz({ color: t.fuste }), cabo: verniz({ color: t.cabo }), pega: new T.MeshStandardMaterial({ color: t.pega, roughness: 0.85 }), anel: new T.MeshStandardMaterial({ color: t.anel, metalness: 0.85, roughness: 0.25, emissive: t.brilho || 0, emissiveIntensity: 0.9 }) }; };
+    function montarTaco(pai, m) {   // ponta em x = 0, cabo para -x
+      let x = 0; const tot = 1.45, rx = d => 0.0062 + 0.0083 * d / tot;
+      const parte = (c, mat) => { const p = add(new T.CylinderGeometry(rx(x), rx(x + c), c, 20).rotateZ(-Math.PI / 2), mat, -x - c / 2, 0, 0, pai); p.receiveShadow = false; x += c; };
+      parte(0.011, mGiz); parte(0.024, mPonta); parte(0.69, m.fuste); parte(0.02, m.anel); parte(0.2, m.cabo); parte(0.008, m.anel);
+      parte(0.3, m.pega); parte(0.008, m.anel); parte(0.17, m.cabo); parte(0.02, mCouro);
+    }
+    const taco = new T.Group(), meuTaco = coresTaco('classico'); mundo.add(taco); montarTaco(taco, meuTaco);
+    function estiloTaco(id) { const n = coresTaco(id); for (const k in n) { meuTaco[k].copy(n[k]); n[k].dispose(); } for (const v of vagas) v.g.visible = v.id !== id; }
+
+    // suporte de parede, em tamanho real: x ao longo da parede, y para cima, z saindo dela
+    const suporte = new T.Group(), vagas = [], PASSO = 0.15; suporte.visible = false; cena.add(suporte);
+    {
+      const ids = Object.keys(TACOS), larg = ids.length * PASSO + 0.1;
+      const tabua = (h, d, y) => { const g = new T.BoxGeometry(larg, h, d), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getY(i) + p.getZ(i)) / 0.7, p.getX(i) / 0.7); add(g, mMadeira, 0, y, d / 2, suporte); };
+      tabua(0.12, 0.022, 0.46); tabua(0.12, 0.022, -0.6); tabua(0.03, 0.085, -0.745); tabua(0.1, 0.012, -0.71);
+      ids.forEach((id, i) => {
+        const x = (i - (ids.length - 1) / 2) * PASSO, g = new T.Group(); montarTaco(g, coresTaco(id)); g.rotation.z = Math.PI / 2; g.position.set(x, 0.722, 0.05); suporte.add(g);
+        add(new T.TorusGeometry(0.017, 0.004, 8, 20, Math.PI * 1.5).rotateX(Math.PI / 2).rotateY(Math.PI * 0.75), mMetal, x, 0.46, 0.05, suporte);
+        const luz = new T.Mesh(new T.PlaneGeometry(PASSO * 0.86, 1.56), new T.MeshBasicMaterial({ color: 0x29d3ff, transparent: true, opacity: 0.38, depthWrite: false, toneMapped: false })); luz.position.set(x, 0, 0.024); luz.visible = false; luz.renderOrder = 1; suporte.add(luz);
+        vagas.push({ id, g, luz, x });
+      });
+      for (const y of [0.55, -0.45]) { const l = new T.PointLight(0xfff1dc, 1.7, 2.4, 2); l.position.set(0, y, 0.85); suporte.add(l); }   // luz própria, para não sumir na parede
+      suporte.traverse(m => { m.castShadow = false; m.receiveShadow = false; });
+    }
+    // Qual taco do suporte está no centro da tela do celular (null se nenhum)
+    function tacoNaMira(cam) {
+      let achou = null;
+      if (suporte.visible) {
+        suporte.updateMatrixWorld(); raio.setFromCamera(ndc.set(0, 0), cam); const r = raio.ray.clone().applyMatrix4(inv.copy(suporte.matrixWorld).invert()), t = (0.05 - r.origin.z) / r.direction.z;
+        if (t > 0 && r.origin.z > 0) { const x = r.origin.x + r.direction.x * t, y = r.origin.y + r.direction.y * t; if (Math.abs(y) < 0.85) for (const v of vagas) if (Math.abs(x - v.x) <= PASSO / 2) achou = v; }
+      }
+      for (const v of vagas) { const on = v === achou && v.g.visible; v.luz.visible = on; v.g.position.z = on ? 0.09 : 0.05; }
+      return achou && { id: achou.id, livre: achou.g.visible };
     }
     function porTaco(b, dx, dz, puxada, lado, alto) {
       // levanta o taco só o necessário para passar por cima da borda
@@ -293,7 +330,7 @@
     // ---------- realidade aumentada ----------
     function modoAR(ligado) {
       if (ceu) ceu.visible = !ligado;
-      if (!ligado) { mundo.position.set(0, 0, 0); mundo.rotation.y = 0; tamanho(1); mundo.visible = true; }
+      if (!ligado) { suporte.visible = false; mundo.position.set(0, 0, 0); mundo.rotation.y = 0; tamanho(1); mundo.visible = true; }
     }
     function tamanho(s) {
       mundo.scale.setScalar(s); const comPernas = s >= 0.6; pernas.visible = comPernas;
@@ -321,7 +358,7 @@
       raio.setFromCamera(ndc.set(x, y), cam); mundo.updateMatrixWorld(); const r = raio.ray.clone().applyMatrix4(inv.copy(mundo.matrixWorld).invert());
       const t = (alt - r.origin.y) / r.direction.y; return t > 0 ? { x: r.origin.x + r.direction.x * t, z: r.origin.z + r.direction.z * t } : null;
     }
-    return { T, piscar, renderer, cena, camera, mundo, taco, guia, anelMao, bolas, girar, orientar, derrubar, posicionar, porTaco, mostrarGuia, ambiente, estilo, modoAR, tamanho, medir, noPano, redimensionar };
+    return { T, piscar, suporte, estiloTaco, tacoNaMira, renderer, cena, camera, mundo, taco, guia, anelMao, bolas, girar, orientar, derrubar, posicionar, porTaco, mostrarGuia, ambiente, estilo, modoAR, tamanho, medir, noPano, redimensionar };
   }
-  window.Cena = { criar, MESAS, PANOS, AMBIENTES, corBola, COMPRIMENTO: 2 * (L + BORDA + LARG) };
+  window.Cena = { criar, TACOS, MESAS, PANOS, AMBIENTES, corBola, COMPRIMENTO: 2 * (L + BORDA + LARG) };
 })();

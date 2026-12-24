@@ -12,8 +12,8 @@
   } catch (e) { console.error(e); $('#carregando').textContent = 'Não consegui iniciar o 3D. Abra no Chrome ou no Edge atualizado e confira se a aceleração de vídeo está ligada.'; return; }
 
   // ---------- escolhas do menu ----------
-  const op = Object.assign({ mesa: 'classica', pano: 'verde', ambiente: 'salao', modo: 'bola8', contra: 'medio', guia: 'completa' }, (() => { try { return JSON.parse(localStorage.sinuca || '{}'); } catch { return {}; } })());
-  if (op.ambiente === 'ar') op.ambiente = 'salao';
+  const op = Object.assign({ mesa: 'classica', pano: 'verde', ambiente: 'salao', modo: 'bola8', contra: 'medio', guia: 'completa', taco: 'classico' }, (() => { try { return JSON.parse(localStorage.sinuca || '{}'); } catch { return {}; } })());
+  if (op.ambiente === 'ar') op.ambiente = 'salao'; if (!Cena.TACOS[op.taco]) op.taco = 'classico';
   const LISTAS = {
     mesa: Object.entries(Cena.MESAS).map(([k, v]) => [k, v.nome]),
     pano: Object.entries(Cena.PANOS).map(([k, c]) => [k, k[0].toUpperCase() + k.slice(1), c]),
@@ -215,7 +215,14 @@
   $('#b-mover').onclick = () => { if (fase === 'mira') { ar.voltar = true; mudar('ar'); } };
   function tamanhoAR() { const s = $('#ar-escala').value / 100; ar.altura = C.tamanho(s); $('#ar-tam').textContent = (Cena.COMPRIMENTO * s).toLocaleString('pt-BR', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' m de comprimento'; if (ar.ponto) C.mundo.position.y = ar.ponto.y + ar.altura; }
   $('#ar-escala').oninput = () => ar && tamanhoAR();
-  $('#ar-colocar').onclick = () => { if (!ar.ponto) return; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else novaPartida(); };
+  $('#ar-colocar').onclick = () => { if (!ar.ponto) return; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else irParede(false); };
+  // Depois da mesa, o suporte de tacos vai para uma parede de verdade
+  function irParede(voltar) { ar.voltar = voltar; ar.parede = null; C.suporte.visible = false; $('#pa-giro').value = 0; $('#pa-colocar').disabled = true; $('#pa-dica').textContent = DICA; mudar('parede'); }
+  const DICA = 'Agora os tacos: aponte para uma parede e mexa o celular devagar. Se ela não for achada, aponte para o pé da parede, no chão.';
+  function sairParede(ficou) { C.suporte.visible = ficou; if (ar.voltar) { ar.voltar = false; mudar('mira'); } else novaPartida(); if (ficou) aviso('Aponte para um taco para escolher'); }
+  $('#pa-colocar').onclick = () => ar.parede && sairParede(true); $('#pa-pular').onclick = () => sairParede(false);
+  $('#b-tacos').onclick = () => { if (fase === 'mira') irParede(true); };
+  $('#b-pegar').onclick = () => { if (!ar || !ar.taco) return; op.taco = ar.taco; try { localStorage.sinuca = JSON.stringify(op); } catch { } C.estiloTaco(op.taco); Som.taco(0.3); aviso(`Taco ${Cena.TACOS[op.taco].nome} na mão`); };
   async function ligarAR() {
     let sessao;
     try { sessao = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], domOverlay: { root: ui } }); }
@@ -223,25 +230,43 @@
     ar = { sessao, fonte: null, ponto: null, travada: false, solta: false, pausa: false, giroBase: 0 };
     ui.classList.add('em-ar'); C.modoAR(true); C.mundo.visible = false; mudar('ar'); $('#ar-colocar').disabled = true; tamanhoAR();
     ui.addEventListener('beforexrselect', e => e.preventDefault());
-    sessao.addEventListener('end', () => { ar = null; rodada++; ui.classList.remove('em-ar', 'travado'); C.modoAR(false); setTimeout(C.redimensionar, 60); mesa = Rg.arrumar(op.modo); C.orientar(); mudar('menu'); montarMenu(); });
+    sessao.addEventListener('end', () => { ar = null; rodada++; ui.classList.remove('em-ar', 'travado', 'vendo-taco'); C.modoAR(false); setTimeout(C.redimensionar, 60); mesa = Rg.arrumar(op.modo); C.orientar(); mudar('menu'); montarMenu(); });
     C.renderer.xr.setReferenceSpaceType('local'); await C.renderer.xr.setSession(sessao);
-    const visor = await sessao.requestReferenceSpace('viewer'); if (ar) ar.fonte = await sessao.requestHitTestSource({ space: visor });
+    const visor = await sessao.requestReferenceSpace('viewer'); if (ar) { ar.fonte = await sessao.requestHitTestSource({ space: visor }); ar.fonteParede = await sessao.requestHitTestSource({ space: visor, entityTypes: ['plane', 'point'] }).catch(() => ar && ar.fonte); }
   }
   const mAR = new T.Matrix4(), pAR = new T.Vector3(), camPos = new T.Vector3();
+  // Primeiro ponto detectado cuja superfície tem a inclinação pedida (1 = chão, 0 = parede)
+  function achar(quadro, fonte, serve) { const ref = C.renderer.xr.getReferenceSpace(); for (const h of quadro.getHitTestResults(fonte)) { const p = h.getPose(ref); if (p && serve(p.transform.matrix[5])) return p; } return null; }
+  const pPar = new T.Vector3();
+  function quadroParede(quadro, cam) {
+    if (!ar.fonteParede || !quadro) return; camPos.setFromMatrixPosition(cam.matrixWorld);
+    const par = achar(quadro, ar.fonteParede, n => Math.abs(n) < 0.3), pose = par || achar(quadro, ar.fonte, n => n > 0.7); if (!pose) return;
+    const m = pose.transform.matrix; pPar.set(m[12], m[13], m[14]); let nx = camPos.x - pPar.x, nz = camPos.z - pPar.z;
+    if (par) { const s = m[4] * nx + m[6] * nz < 0 ? -1 : 1; nx = m[4] * s; nz = m[6] * s; } else pPar.y = Math.max(pPar.y + 0.85, camPos.y - 0.15);
+    const primeira = !ar.parede; ar.parede = { real: !!par }; C.suporte.visible = true; C.suporte.position.lerp(pPar, primeira ? 1 : 0.25);
+    C.suporte.rotation.y = Math.atan2(nx, nz) + $('#pa-giro').value * Math.PI / 180; $('#pa-colocar').disabled = false;
+    $('#pa-dica').textContent = par ? 'Parede encontrada! Escolha a altura e toque em “Colocar tacos aqui”.' : 'Ainda não achei a parede. Aponte para o pé dela, no chão, e use “Girar” para alinhar.';
+  }
+  function verTaco(cam) {
+    const v = ['mira', 'pensando', 'batendo', 'rolando'].includes(fase) ? C.tacoNaMira(cam) : null, id = v && v.livre && !ar.pausa ? v.id : null;
+    if (id !== ar.taco) { ar.taco = id; ui.classList.toggle('vendo-taco', !!id); if (id) $('#b-pegar').textContent = `Pegar o taco ${Cena.TACOS[id].nome}`; }
+    return !!v;
+  }
   function quadroAR(quadro) {
     const cam = C.camera; // durante a AR, segue a posição do celular
     if (fase === 'ar') {
-      if (!ar.fonte || !quadro) return; const h = quadro.getHitTestResults(ar.fonte)[0]; if (!h) return;
-      const pose = h.getPose(C.renderer.xr.getReferenceSpace()); if (!pose) return;
+      if (!ar.fonte || !quadro) return; const pose = achar(quadro, ar.fonte, n => n > 0.7); if (!pose) return;
       pAR.setFromMatrixPosition(mAR.fromArray(pose.transform.matrix)); camPos.setFromMatrixPosition(cam.matrixWorld);
       ar.ponto = { y: pAR.y }; C.mundo.visible = true; C.mundo.position.set(pAR.x, pAR.y + ar.altura, pAR.z);
       C.mundo.rotation.y = Math.atan2(camPos.x - pAR.x, camPos.z - pAR.z) + $('#ar-giro').value * Math.PI / 180;
       $('#ar-colocar').disabled = false; $('#ar-dica').textContent = 'Escolha o tamanho, aponte para o lugar e toque em “Colocar mesa aqui”.'; return;
     }
+    if (fase === 'parede') return quadroParede(quadro, cam);
+    if (verTaco(cam)) return;                       // olhando para os tacos, a mira da mesa fica parada
     if (!humano() || ar.pausa) return;
     const b = mesa.bola(0);
     if (est.naMao && !ar.solta) return levarBranca(C.noPano(0, 0, cam, R));
-    if (!ar.travada) { const p = C.noPano(0, 0, cam); if (p && Math.hypot(p.x - b.x, p.z - b.z) > R * 1.5) mira = Math.atan2(p.z - b.z, p.x - b.x); }
+    if (!ar.travada) { const p = C.noPano(0, 0, cam); if (p && Math.abs(p.x) < L + 0.4 && Math.abs(p.z) < W + 0.4 && Math.hypot(p.x - b.x, p.z - b.z) > R * 1.5) mira = Math.atan2(p.z - b.z, p.x - b.x); }
   }
 
   // ---------- câmera ----------
@@ -278,7 +303,7 @@
   let ultimo = 0;
   function quadro(t, xr) { const dt = Math.min(0.1, Math.max(0, (t - ultimo) / 1000)); ultimo = t; atualizar(dt, xr); C.medir(dt); C.renderer.render(C.cena, C.camera); }
 
-  C.estilo(op.mesa, op.pano); C.tamanho(1); C.orientar(); montarMenu(); mostrarForca();
+  C.estilo(op.mesa, op.pano); C.estiloTaco(op.taco); C.tamanho(1); C.orientar(); montarMenu(); mostrarForca();
   await C.ambiente(op.ambiente).catch(e => console.error('ambiente', e));
   mudar('menu'); C.renderer.setAnimationLoop(quadro);
   window.sinuca = { get mesa() { return mesa; }, get est() { return est; }, get fase() { return fase; }, set mira(v) { mira = v; }, get mira() { return mira; }, C, op, executar, novaPartida, escolher, atualizar, desenhar: () => C.renderer.render(C.cena, C.camera) };
